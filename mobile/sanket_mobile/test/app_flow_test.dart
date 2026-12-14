@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sanket_mobile/core/app_preferences.dart';
 import 'package:sanket_mobile/core/session_repository.dart';
+import 'package:sanket_mobile/l10n/locale_scope.dart';
 import 'package:sanket_mobile/l10n/strings.dart';
 import 'package:sanket_mobile/main.dart';
 import 'package:sanket_mobile/runtime/session_controller.dart';
@@ -86,7 +87,7 @@ void main() {
     await tester.pumpWidget(SanketApp(session: h.session));
     await settle(tester);
     for (var replay = 0; replay < 2; replay++) {
-      await tapText(tester, 'Full demo tour');
+      await tapText(tester, T.homeDemoTour.en);
       expect(find.text('What happens in a session'), findsOneWidget);
       expect(find.byKey(const ValueKey('tour-next')), findsNothing);
       expect(find.byKey(const ValueKey('tour-highlight')), findsOneWidget);
@@ -128,7 +129,7 @@ void main() {
       expect(find.text(T.historyTitle.en), findsOneWidget);
       expect(find.text('Adiba · 30 months'), findsOneWidget);
       await tapText(tester, T.historyNewSession.en);
-      expect(find.text('Take a guided session'), findsOneWidget);
+      expect(find.text(T.homeStart.en), findsOneWidget);
       expect(h.hub.started, isFalse);
       expect(h.permissions.requested, isFalse);
       expect(h.session.profile, isNull);
@@ -136,10 +137,10 @@ void main() {
       expect(h.session.history, isEmpty);
       expect(h.store.values, isEmpty);
     }
-    await tapText(tester, 'Full demo tour');
+    await tapText(tester, T.homeDemoTour.en);
     await tester.tap(find.byKey(const ValueKey('tour-exit')));
     await settle(tester);
-    expect(find.text('Take a guided session'), findsOneWidget);
+    expect(find.text(T.homeStart.en), findsOneWidget);
   });
   testWidgets(
       'complete journey: overview → profile → consent → setup → activities → result → history',
@@ -149,11 +150,11 @@ void main() {
     await tester.pumpWidget(SanketApp(session: h.session));
     await settle(tester);
 
-    expect(find.text('Take a guided session'), findsOneWidget);
+    expect(find.text(T.homeStart.en), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
-    await tapText(tester, 'View session details');
+    await tapText(tester, T.homeStart.en);
     expect(find.text('What happens in a session'), findsOneWidget);
     expect(find.text(T.nameName.en), findsOneWidget);
     await tapText(tester, 'Continue to child information');
@@ -254,9 +255,15 @@ void main() {
 
     await tapText(tester, T.resultHome.en);
     await wait(tester, const Duration(milliseconds: 300));
-    expect(find.text('Your observations'), findsOneWidget);
-    expect(find.text('Completed sessions'), findsOneWidget);
-    expect(find.text('Latest summary'), findsOneWidget);
+    expect(find.text(T.homeMoments.en), findsOneWidget);
+    expect(
+        find.byTooltip(const Strings(AppLanguage.en)(T.homeMomentOpen, {
+          'date': const Strings(AppLanguage.en)
+              .dateTime(h.session.history.single.startedAt)
+        })),
+        findsOneWidget);
+    expect(find.text(T.nextInconclusive.en.replaceAll('{name}', 'Tuktuki')),
+        findsOneWidget);
     await tapText(tester, 'History');
     expect(find.text(T.historyTrendEmpty.en), findsOneWidget);
     expect(find.text('Tuktuki · 22 months'), findsOneWidget);
@@ -271,8 +278,8 @@ void main() {
     await settle(tester);
 
     await tapText(tester, T.switchLanguage.en); // "বাংলা"
-    expect(find.text('একটি নির্দেশিত সেশন নিন'), findsOneWidget);
-    await tapText(tester, 'সেশন সম্পর্কে জানুন');
+    expect(find.text(T.homeStart.bn), findsOneWidget);
+    await tapText(tester, T.homeStart.bn);
     expect(find.text('আজকের সেশনে যা থাকবে'), findsOneWidget);
     await tapText(tester, 'শিশুর তথ্য দিন');
     await tapText(tester, T.continueLabel.bn);
@@ -347,6 +354,6 @@ void main() {
     ));
     await settle(tester);
     expect(find.text('Notice small developmental changes'), findsNothing);
-    expect(find.text('Take a guided session'), findsOneWidget);
+    expect(find.text(T.homeStart.en), findsOneWidget);
   });
 }

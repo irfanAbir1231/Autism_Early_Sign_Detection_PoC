@@ -625,6 +625,29 @@ enum T {
   historyPrivacy(
       'No facial identity recognition, no background recording, and no raw video or audio is ever kept.',
       'মুখ দেখে পরিচয় শনাক্ত করা, পটভূমিতে রেকর্ডিং বা মূল ভিডিও-অডিও রাখা — কোনোটাই হয় না।'),
+  // ── Home ─────────────────────────────────────────────────────────────
+  homeShallWePlay('Shall we play, {name}?', '{name}, খেলবে নাকি?'),
+  homeShallWePlayNoName('Shall we play?', 'চলো খেলি?'),
+  homeHelloFamily('Hello, {name}’s family', '{name}-এর পরিবারকে স্বাগতম'),
+  homeHello('Welcome back', 'আবার স্বাগতম'),
+  homeReadyTitle('Good time to begin?', 'শুরু করার ভালো সময় কি?'),
+  homeReadyAgainTitle('Good time to play again?', 'আবার খেলার ভালো সময় কি?'),
+  homeReadyNote('Optional, just for you. Not saved.', 'ঐচ্ছিক, শুধু আপনার জন্য। সংরক্ষণ করা হয় না।'),
+  homeRested('Rested', 'বিশ্রাম নিয়েছে'),
+  homeFed('Fed', 'খেয়েছে'),
+  homeQuiet('Quiet room', 'ঘর শান্ত'),
+  homeReadyAll('Sounds like a good moment.', 'এখনই ভালো সময় মনে হচ্ছে।'),
+  homeStart('Start play', 'খেলা শুরু করুন'),
+  homeDuration('6–8 minutes • 5–6 activities', '৬–৮ মিনিট • ৫–৬টি কার্যক্রম'),
+  homeStepReady('Get ready', 'প্রস্তুতি'),
+  homeStepPlay('Play', 'খেলা'),
+  homeStepUnderstand('Understand', 'বোঝা'),
+  homeLastTime('Last time · {date}', 'গতবার · {date}'),
+  homeMoments('Your moments', 'আপনার মুহূর্তগুলো'),
+  homeMomentOpen('Open the session from {date}', '{date}-এর সেশন খুলুন'),
+  homeAsk('Have a question? Ask', 'কোনো প্রশ্ন আছে? জিজ্ঞাসা করুন'),
+  homeDisclaimer('Sanket observes selected developmental signals. It does not provide a diagnosis.', 'সংকেত বিকাশের কিছু লক্ষণ পর্যবেক্ষণ করে—এটি কোনো রোগ নির্ণয় নয়।'),
+  homeDemoTour('Full demo tour', 'পূর্ণ ডেমো ট্যুর'),
   ;
 
   const T(this.en, this.bn);

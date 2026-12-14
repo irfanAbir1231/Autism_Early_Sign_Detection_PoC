@@ -91,7 +91,7 @@ void main() {
                 onStart: () {},
                 onStartTour: () {},
                 onOpenLatest: (_) {}))));
-    final entry = find.text(T.assistant.en);
+    final entry = find.text(T.homeAsk.en);
     await tester.ensureVisible(entry);
     await tester.tap(entry);
     await tester.pumpAndSettle();
