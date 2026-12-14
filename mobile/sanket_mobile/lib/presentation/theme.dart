@@ -17,6 +17,8 @@ class SanketColors {
   static const cream = Color(0xfffffbf2);
   static const warn = Color(0xffb55b19);
   static const warnSoft = Color(0xfffff3e6);
+  /// The companion's star yellow, for small accents only.
+  static const sunSoft = Color(0xffffedb8);
   static const board = Color(0xffedf8f5);
 }
 

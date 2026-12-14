@@ -4,9 +4,13 @@ import '../../core/session.dart';
 import '../../l10n/locale_scope.dart';
 import '../../l10n/strings.dart';
 import '../../runtime/session_controller.dart';
+import '../observation_text.dart';
 import '../theme.dart';
 import 'assistant_screen.dart';
 
+/// "A calm moment": one clear action, with the companion bird as host.
+/// A first visit explains what happens; a returning visit leads with the next
+/// step from the last session. Nothing here grades or compares sessions.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
@@ -19,342 +23,377 @@ class HomeScreen extends StatelessWidget {
   final SessionController session;
   final VoidCallback onStart;
   final VoidCallback onStartTour;
+
+  /// Opens a past record: the latest one, or any leaf under "Your moments".
   final ValueChanged<SessionRecord> onOpenLatest;
+
+  static const _maxMoments = 5;
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final bn = s.isBangla;
     final completed = session.history
         .where((record) => record.status == SessionStatus.completed)
         .toList();
     final transient = session.record?.finished == true ? session.record : null;
     final latest = transient ?? (completed.isEmpty ? null : completed.first);
-    final name = session.profile?.nickname.trim();
-    final measured =
-        latest?.observations.where((item) => item.valid).length ?? 0;
+    final name = session.profile?.nickname.trim() ?? '';
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 132),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            name == null || name.isEmpty
-                ? (bn ? 'স্বাগতম' : 'Welcome')
-                : (bn ? '$name-এর জন্য প্রস্তুত?' : 'Ready for $name?'),
-            style: const TextStyle(
-              fontSize: 30,
-              height: 1.15,
-              fontWeight: FontWeight.w900,
+    return ColoredBox(
+      color: SanketColors.cream,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 132),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (latest == null)
+              _Welcome(name: name)
+            else ...[
+              _ReturnGreeting(name: name),
+              const SizedBox(height: 14),
+              _LastSession(record: latest, onOpen: () => onOpenLatest(latest)),
+            ],
+            const SizedBox(height: 22),
+            _Readiness(returning: latest != null),
+            const SizedBox(height: 18),
+            _StartButton(onStart: onStart),
+            if (latest == null) ...[
+              const SizedBox(height: 22),
+              const _Steps(),
+            ] else if (completed.isNotEmpty) ...[
+              const SizedBox(height: 28),
+              _Moments(
+                // History is newest first; the branch reads oldest to newest.
+                records: completed.take(_maxMoments).toList().reversed.toList(),
+                onOpen: onOpenLatest,
+              ),
+            ],
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              label: Text(s(T.homeAsk), textAlign: TextAlign.center),
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const AssistantScreen(),
+              )),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            bn
-                ? 'শান্ত সময় বেছে নিন এবং শিশুর সাথে থাকুন।'
-                : 'Choose a calm moment and stay with your child throughout.',
-            style: const TextStyle(
-              color: SanketColors.muted,
-              fontSize: 16,
+            const SizedBox(height: 18),
+            Text(
+              s(T.homeDisclaimer),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: SanketColors.muted, fontSize: 13),
             ),
-          ),
-          const SizedBox(height: 22),
-          _SessionCard(onStart: onStart),
-          const SizedBox(height: 12),
-          _TourCard(onStartTour: onStartTour),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
-            label: Text(s(T.assistant)),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const AssistantScreen(),
-            )),
-          ),
-          const SizedBox(height: 30),
-          Text(
-            bn ? 'আপনার পর্যবেক্ষণ' : 'Your observations',
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 12),
-          if (latest == null)
-            _EmptyAnalytics(onStart: onStart)
-          else ...[
-            Row(
-              children: [
-                Expanded(
-                  child: _MetricCard(
-                    icon: Icons.task_alt_rounded,
-                    value: s.number(completed.length),
-                    label: bn ? 'সম্পন্ন সেশন' : 'Completed sessions',
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _MetricCard(
-                    icon: Icons.visibility_outlined,
-                    value: s.number(measured),
-                    label: bn ? 'সর্বশেষ পরিমাপ' : 'Latest measured',
-                  ),
-                ),
-              ],
-            ),
-            InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => onOpenLatest(latest),
-              child: InfoCard(
-                color: SanketColors.mint,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.insights_rounded,
-                          color: SanketColors.primary),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            bn ? 'সর্বশেষ সারাংশ' : 'Latest summary',
-                            style: const TextStyle(
-                              color: SanketColors.muted,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            latest.outcome == null
-                                ? s.sessionStatus(latest.status)
-                                : s.stateTitle(latest.outcome!.state),
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            s.dateTime(latest.startedAt),
-                            style: const TextStyle(color: SanketColors.muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded),
-                  ],
-                ),
+            Center(
+              child: TextButton(
+                onPressed: onStartTour,
+                child: Text(s(T.homeDemoTour)),
               ),
             ),
           ],
-          IconNote(
-            icon: Icons.health_and_safety_outlined,
-            color: SanketColors.cream,
-            text: bn
-                ? 'সংকেত বিকাশের কিছু লক্ষণ পর্যবেক্ষণ করে—এটি কোনো রোগ নির্ণয় নয়।'
-                : 'Sanket observes selected developmental signals. It does not provide a diagnosis.',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SessionCard extends StatelessWidget {
-  const _SessionCard({required this.onStart});
-  final VoidCallback onStart;
-
-  @override
-  Widget build(BuildContext context) {
-    final bn = context.s.isBangla;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [SanketColors.primaryDeep, SanketColors.primary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(26),
-        boxShadow: const [
-          BoxShadow(
-              color: Color(0x30238A6B), blurRadius: 22, offset: Offset(0, 10)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .14),
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: Text(
-              bn
-                  ? '৬–৮ মিনিট • ৫–৬টি কার্যক্রম'
-                  : '6–8 minutes • 5–6 activities',
-              style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            bn ? 'একটি নির্দেশিত সেশন নিন' : 'Take a guided session',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 27,
-              fontWeight: FontWeight.w900,
-              height: 1.15,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            bn
-                ? 'সহজ খেলার মাধ্যমে নির্বাচিত বিকাশগত আচরণ পর্যবেক্ষণ করুন।'
-                : 'Observe selected developmental behaviours through simple play.',
-            style: const TextStyle(
-                color: Color(0xffd9f3e9), fontSize: 15, height: 1.45),
-          ),
-          const SizedBox(height: 22),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: SanketColors.primaryDeep,
-              ),
-              onPressed: onStart,
-              icon: const Icon(Icons.arrow_forward_rounded),
-              label: Text(bn ? 'সেশন সম্পর্কে জানুন' : 'View session details'),
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
-/// Entry point for a judge-facing walkthrough: the exact same screens, run
-/// on a simulated child so no real camera/microphone or child is needed.
-class _TourCard extends StatelessWidget {
-  const _TourCard({required this.onStartTour});
-  final VoidCallback onStartTour;
+class _Bird extends StatelessWidget {
+  const _Bird({required this.emotion, required this.height});
+  final String emotion;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        'assets/mascot/$emotion.png',
+        height: height,
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+      );
+}
+
+class _Welcome extends StatelessWidget {
+  const _Welcome({required this.name});
+  final String name;
 
   @override
   Widget build(BuildContext context) {
-    final bn = context.s.isBangla;
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onStartTour,
-      child: InfoCard(
-        margin: 0,
-        color: SanketColors.cream,
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.smart_toy_outlined,
-                  color: SanketColors.primary),
-            ),
-            const SizedBox(width: 14),
+    final s = context.s;
+    return Column(children: [
+      const _Bird(emotion: 'excited', height: 150),
+      const SizedBox(height: 10),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: SanketColors.border),
+        ),
+        child: Text(
+          name.isEmpty
+              ? s(T.homeShallWePlayNoName)
+              : s(T.homeShallWePlay, {'name': name}),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+              fontSize: 24, height: 1.25, fontWeight: FontWeight.w900),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _ReturnGreeting extends StatelessWidget {
+  const _ReturnGreeting({required this.name});
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return Row(children: [
+      Expanded(
+        child: Text(
+          name.isEmpty ? s(T.homeHello) : s(T.homeHelloFamily, {'name': name}),
+          style: const TextStyle(
+              fontSize: 26, height: 1.2, fontWeight: FontWeight.w900),
+        ),
+      ),
+      const SizedBox(width: 12),
+      const _Bird(emotion: 'curious', height: 84),
+    ]);
+  }
+}
+
+class _LastSession extends StatelessWidget {
+  const _LastSession({required this.record, required this.onOpen});
+  final SessionRecord record;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final outcome = record.outcome;
+    return InfoCard(
+      margin: 0,
+      padding: 0,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    bn ? 'পূর্ণ ডেমো ট্যুর' : 'Full demo tour',
+                    s(T.homeLastTime, {'date': s.dateTime(record.startedAt)}),
                     style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w800),
+                        color: SanketColors.muted, fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 6),
                   Text(
-                    bn
-                        ? 'একটি সিমুলেটেড শিশু দিয়ে পুরো অ্যাপ দেখুন — সত্যিকারের ক্যামেরা লাগবে না।'
-                        : 'Walk the whole app with a simulated child — no real camera needed.',
-                    style: const TextStyle(color: SanketColors.muted),
+                    outcome == null
+                        ? s.sessionStatus(record.status)
+                        : s.stateTitle(outcome.state),
+                    style: const TextStyle(
+                        fontSize: 19, fontWeight: FontWeight.w900),
                   ),
+                  if (outcome != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      s(T.resultNextStep),
+                      style: const TextStyle(
+                          color: SanketColors.primary,
+                          fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(ObservationText(s, record.profile.nickname)
+                        .nextStep(outcome)),
+                  ],
                 ],
               ),
             ),
+            const SizedBox(width: 8),
             const Icon(Icons.chevron_right_rounded),
-          ],
+          ]),
         ),
       ),
     );
   }
 }
 
-class _MetricCard extends StatelessWidget {
-  const _MetricCard(
-      {required this.icon, required this.value, required this.label});
-  final IconData icon;
-  final String value, label;
+/// A private nudge to pick a good moment. It never blocks the start button and
+/// is deliberately not stored or used in any result.
+class _Readiness extends StatefulWidget {
+  const _Readiness({required this.returning});
+  final bool returning;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: SanketColors.border),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: SanketColors.primary),
-            const SizedBox(height: 12),
-            Text(value,
-                style:
-                    const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
-            Text(label,
-                style:
-                    const TextStyle(color: SanketColors.muted, height: 1.25)),
-          ],
-        ),
-      );
+  State<_Readiness> createState() => _ReadinessState();
 }
 
-class _EmptyAnalytics extends StatelessWidget {
-  const _EmptyAnalytics({required this.onStart});
+class _ReadinessState extends State<_Readiness> {
+  static const _items = {
+    T.homeRested: Icons.bedtime_outlined,
+    T.homeFed: Icons.restaurant_rounded,
+    T.homeQuiet: Icons.volume_off_outlined,
+  };
+  final Set<T> _ticked = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          s(widget.returning ? T.homeReadyAgainTitle : T.homeReadyTitle),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final item in _items.entries)
+              FilterChip(
+                avatar: _ticked.contains(item.key)
+                    ? null
+                    : Icon(item.value, size: 18, color: SanketColors.primary),
+                label: Text(s(item.key)),
+                selected: _ticked.contains(item.key),
+                backgroundColor: Colors.white,
+                selectedColor: SanketColors.sunSoft,
+                side: const BorderSide(color: SanketColors.border),
+                shape: const StadiumBorder(),
+                onSelected: (on) => setState(() =>
+                    on ? _ticked.add(item.key) : _ticked.remove(item.key)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          s(_ticked.length == _items.length ? T.homeReadyAll : T.homeReadyNote),
+          style: const TextStyle(color: SanketColors.muted, fontSize: 13),
+        ),
+      ],
+    );
+  }
+}
+
+class _StartButton extends StatelessWidget {
+  const _StartButton({required this.onStart});
   final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
-    final bn = context.s.isBangla;
-    return InfoCard(
-      margin: 0,
-      child: Column(
-        children: [
-          const Icon(Icons.auto_graph_rounded,
-              size: 48, color: SanketColors.primary),
-          const SizedBox(height: 12),
-          Text(
-            bn
-                ? 'প্রথম সেশনের পর এখানে সারাংশ দেখা যাবে'
-                : 'Your summaries will appear here after the first session',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          TextButton(
-            onPressed: onStart,
-            child:
-                Text(bn ? 'প্রথম সেশন শুরু করুন' : 'Start your first session'),
-          ),
-        ],
+    final s = context.s;
+    return FilledButton(
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        elevation: 4,
       ),
+      onPressed: onStart,
+      child: Column(children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.play_arrow_rounded, size: 30),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(s(T.homeStart),
+                style:
+                    const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          ),
+        ]),
+        const SizedBox(height: 2),
+        Text(
+          s(T.homeDuration),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xffd9f3e9)),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Steps extends StatelessWidget {
+  const _Steps();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    const steps = [
+      (T.homeStepReady, Icons.weekend_outlined),
+      (T.homeStepPlay, Icons.toys_outlined),
+      (T.homeStepUnderstand, Icons.lightbulb_outline_rounded),
+    ];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (index, step) in steps.indexed)
+          Expanded(
+            child: Column(children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: const BoxDecoration(
+                    color: SanketColors.sunSoft, shape: BoxShape.circle),
+                child: Icon(step.$2, color: SanketColors.primaryDeep),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${s.number(index + 1)}. ${s(step.$1)}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ]),
+          ),
+      ],
+    );
+  }
+}
+
+/// One leaf per completed session. Every leaf looks the same on purpose: the
+/// branch is a way back to a session, not a score or a trend.
+class _Moments extends StatelessWidget {
+  const _Moments({required this.records, required this.onOpen});
+  final List<SessionRecord> records;
+  final ValueChanged<SessionRecord> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(s(T.homeMoments),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8),
+        Stack(alignment: Alignment.center, children: [
+          const Positioned(
+            left: 0,
+            right: 0,
+            child: Divider(thickness: 3, color: SanketColors.border),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final record in records)
+                IconButton.filled(
+                  tooltip: s(
+                      T.homeMomentOpen, {'date': s.dateTime(record.startedAt)}),
+                  style: IconButton.styleFrom(
+                      backgroundColor: SanketColors.mint,
+                      foregroundColor: SanketColors.leaf,
+                      side: const BorderSide(color: SanketColors.border)),
+                  onPressed: () => onOpen(record),
+                  icon: const Icon(Icons.eco_rounded),
+                ),
+            ],
+          ),
+        ]),
+      ],
     );
   }
 }
