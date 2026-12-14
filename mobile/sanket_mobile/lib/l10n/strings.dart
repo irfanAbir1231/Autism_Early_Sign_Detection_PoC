@@ -385,6 +385,9 @@ enum T {
   rAlreadyLookingAtTarget(
       '{name} was already looking at the toy before {guide} looked.',
       '{guide} তাকানোর আগেই {name} খেলনার দিকে তাকিয়ে ছিল।'),
+  rNoHeadTurnDetected(
+      'No head turn was seen. Sanket cannot follow eye movements alone, so these turns were not used.',
+      'মাথা ঘোরাতে দেখা যায়নি। সংকেত শুধু চোখের নড়াচড়া অনুসরণ করতে পারে না, তাই এই পালাগুলো ব্যবহার করা হয়নি।'),
   rFaceLostWithoutTurn(
       '{name} moved out of view.', '{name} ক্যামেরার বাইরে চলে গিয়েছিল।'),
   rBodyNotVisible('{name}’s shoulders and hands were not in view.',
@@ -533,6 +536,12 @@ enum T {
       '{name} বিশ্রাম নেওয়ার পর কোনো শান্ত, আলোকিত জায়গায় অন্য দিন আবার চেষ্টা করুন।'),
   inconclusiveTooFew('Only {n} activities had enough reliable measurement.',
       'মাত্র {n}টি কার্যক্রমে যথেষ্ট নির্ভরযোগ্য মাপ পাওয়া গেছে।'),
+  inconclusiveConcern(
+      'Some of what was observed may be explained by a concern you reported, so Sanket cannot say that no follow-up signal was seen.',
+      'আপনার জানানো কোনো সমস্যার কারণে কিছু পর্যবেক্ষণ ব্যাখ্যা করা যায় না, তাই ফলো-আপের কোনো সংকেত দেখা যায়নি — এমন বলা যাচ্ছে না।'),
+  nextConcern(
+      'Tell a qualified professional about the concern you reported and share this summary. A check of hearing, vision or movement may help before trying again with {name}.',
+      'আপনার জানানো সমস্যাটি একজন যোগ্য বিশেষজ্ঞকে বলুন এবং এই সারাংশটি দেখান। {name}-কে নিয়ে আবার চেষ্টা করার আগে শ্রবণ, দৃষ্টি বা নড়াচড়া পরীক্ষা করানো সহায়ক হতে পারে।'),
   inconclusiveEvidence(
       'Too few of the core activities (Social Story, Name Response, Follow My Look) could be measured.',
       'মূল কার্যক্রমগুলোর (গল্পের সময়, নাম ধরে ডাকা, আমার চোখ অনুসরণ করো) খুব কমই মাপা গেছে।'),

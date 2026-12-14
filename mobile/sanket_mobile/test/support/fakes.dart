@@ -25,6 +25,7 @@ class FakeSensorHub implements SensorHub {
   final SessionClock clock;
   bool cameraAvailable, microphoneAvailable;
   bool started = false, disposed = false;
+  int suspends = 0, resumes = 0;
   final _frames = StreamController<VisionFrame>.broadcast(sync: true);
   final _audio = StreamController<AudioLevel>.broadcast(sync: true);
   final modes = <VisionMode>[];
@@ -63,6 +64,12 @@ class FakeSensorHub implements SensorHub {
 
   @override
   Future<void> refreshAfterOrientationChange() async {}
+
+  @override
+  Future<void> suspend() async => suspends++;
+
+  @override
+  Future<void> resume() async => resumes++;
 
   @override
   Future<void> dispose() async {

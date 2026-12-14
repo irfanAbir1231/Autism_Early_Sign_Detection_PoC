@@ -136,7 +136,7 @@ class SocialStoryAnalyzer implements ActivityAnalyzer {
           features: features,
           trials: trials);
     }
-    final notes = shares.every((s) => s < 0.5)
+    final notes = shares.every((s) => s < P.socialStoryMaxShareForPattern)
         ? const [PatternNote.storyNonSocialPreference]
         : const <PatternNote>[];
     return result(ActivityStatus.valid,

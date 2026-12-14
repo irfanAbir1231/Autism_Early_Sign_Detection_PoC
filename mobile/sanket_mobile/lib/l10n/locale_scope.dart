@@ -161,6 +161,7 @@ class Strings {
         ReasonCode.notAttendingBeforePrompt => T.rNotAttendingBeforePrompt,
         ReasonCode.alreadyLookingAtTarget => T.rAlreadyLookingAtTarget,
         ReasonCode.faceLostWithoutTurn => T.rFaceLostWithoutTurn,
+        ReasonCode.noHeadTurnDetected => T.rNoHeadTurnDetected,
         ReasonCode.bodyNotVisible => T.rBodyNotVisible,
         ReasonCode.tooFewTouches => T.rTooFewTouches,
         ReasonCode.noTouches => T.rNoTouches,

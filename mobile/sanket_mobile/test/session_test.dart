@@ -104,7 +104,7 @@ void main() {
     });
 
     test('no orienting and no gaze following → Discuss with a professional', () {
-      final run = runSession(behaviour: const ChildBehaviour(respondsToName: false, followsLook: false));
+      final run = runSession(behaviour: const ChildBehaviour(respondsToName: false, looksWrongWay: true));
       expect(run.outcome.state, ObservationState.discussProfessional);
       expect(run.outcome.counted, hasLength(2));
     });
@@ -190,12 +190,42 @@ void main() {
         obs(ActivityId.followMyLook, notes: [PatternNote.lookNoFollow]),
         obs(ActivityId.nameResponse),
       ], const ChildContext(ageMonths: 30, visionConcern: true));
-      expect(o.state, ObservationState.noStrongSignal);
+      expect(o.state, ObservationState.inconclusive);
       expect(o.patterns.every((p) => p.suppressedBy == ContextFactor.visionConcern), isTrue);
     });
 
+    test('a reported concern never turns observed patterns into reassurance', () {
+      final all = [
+        obs(ActivityId.socialStory, notes: [PatternNote.storyNonSocialPreference]),
+        obs(ActivityId.nameResponse, notes: [PatternNote.nameNoOrienting]),
+        obs(ActivityId.followMyLook, notes: [PatternNote.lookNoFollow]),
+      ];
+      final o = const SessionInterpreter().interpret(all,
+          const ChildContext(ageMonths: 30, visionConcern: true, hearingConcern: true));
+      expect(o.state, ObservationState.inconclusive);
+      expect(o.inconclusiveReason, InconclusiveReason.concernLimitsInterpretation);
+      expect(SessionOutcome.fromJson(o.toJson()).inconclusiveReason, o.inconclusiveReason);
+
+      // A pattern the concern cannot explain still counts.
+      final hearingOnly = const SessionInterpreter().interpret(all,
+          const ChildContext(ageMonths: 30, hearingConcern: true));
+      expect(hearingOnly.state, ObservationState.discussProfessional);
+      final visionOnly = const SessionInterpreter().interpret(all,
+          const ChildContext(ageMonths: 30, visionConcern: true));
+      expect(visionOnly.state, ObservationState.monitor);
+    });
+
+    test('a concern with no pattern to explain leaves the result unchanged', () {
+      final o = const SessionInterpreter().interpret([
+        obs(ActivityId.socialStory),
+        obs(ActivityId.nameResponse),
+        obs(ActivityId.followMyLook),
+      ], const ChildContext(ageMonths: 30, visionConcern: true));
+      expect(o.state, ObservationState.noStrongSignal);
+    });
+
     test('outcome is reproducible from stored JSON', () {
-      final run = runSession(behaviour: const ChildBehaviour(respondsToName: false, followsLook: false));
+      final run = runSession(behaviour: const ChildBehaviour(respondsToName: false, looksWrongWay: true));
       final stored = jsonDecode(run.store.values[SessionRepository.key]!) as List;
       final record = SessionRecord.fromJson(Map<String, dynamic>.from(stored.single as Map));
       final recomputed = record.computeOutcome();

@@ -12,6 +12,10 @@ import '../../core/samples.dart';
 /// target never moves or sounds, so a look toward it follows the guide's gaze
 /// rather than an attention-grabbing cue. Measured: first coarse-gaze target
 /// after the cue, acquisition latency, and (secondary) which toy the child taps.
+///
+/// Gaze is inferred from head orientation, so a child who looks with the eyes
+/// alone is indistinguishable from one who did not look. A trial without a
+/// head turn is therefore unusable; only a turn can count for or against.
 class FollowMyLookAnalyzer implements ActivityAnalyzer {
   const FollowMyLookAnalyzer();
 
@@ -104,7 +108,10 @@ class FollowMyLookAnalyzer implements ActivityAnalyzer {
             ? lighting.reason
             : !gaze.usable
                 ? gaze.reason
-                : c.endedBy ?? ReasonCode.tooFewValidTrials;
+                : c.endedBy ??
+                    (trials.any((t) => t.reason == ReasonCode.noHeadTurnDetected)
+                        ? ReasonCode.noHeadTurnDetected
+                        : ReasonCode.tooFewValidTrials);
     return result(ActivityStatus.insufficient, reason: reason);
   }
 
@@ -151,16 +158,16 @@ class FollowMyLookAnalyzer implements ActivityAnalyzer {
     final look = firstSideLook(window, classifier);
     if (look == null) {
       final usable = window.where(usableGazeFrame).length;
-      if (window.isEmpty ||
-          usable / window.length < P.minFaceFractionInWindow) {
-        return invalid(ReasonCode.faceNotVisible);
-      }
+      return invalid(window.isEmpty ||
+              usable / window.length < P.minFaceFractionInWindow
+          ? ReasonCode.faceNotVisible
+          : ReasonCode.noHeadTurnDetected);
     }
     return TrialResult(index, TrialStatus.valid, measures: {
       ...tapMeasures,
-      'firstLook': look?.$1.name,
-      'followed': look != null && look.$1.name == side,
-      'latencyMs': look == null ? null : look.$2 - tCue,
+      'firstLook': look.$1.name,
+      'followed': look.$1.name == side,
+      'latencyMs': look.$2 - tCue,
     });
   }
 }
