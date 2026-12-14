@@ -119,7 +119,9 @@ class InfoCard extends StatelessWidget {
           color: color ?? Colors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: SanketColors.border)),
-      child: child);
+      // Rows inside a card draw their tap feedback on the nearest Material;
+      // without this it would be hidden behind the card colour.
+      child: Material(type: MaterialType.transparency, child: child));
 }
 
 class IconNote extends StatelessWidget {
