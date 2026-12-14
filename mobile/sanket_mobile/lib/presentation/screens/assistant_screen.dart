@@ -23,6 +23,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
   final _scroll = ScrollController();
   final _turns = <ChatTurn>[];
   final _replies = <int, AssistantReply>{};
+  bool get _configured =>
+      widget.client != null ||
+      const String.fromEnvironment('ASSISTANT_BASE_URL').isNotEmpty;
   bool _consent = false, _busy = false;
   int _generation = 0;
   AssistantException? _error;
@@ -156,23 +159,27 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     children: [
                       Text(s(T.assistantPrivacy)),
                       const SizedBox(height: 16),
-                      Text(s(T.assistantTokenHelp)),
-                      const SizedBox(height: 8),
-                      TextField(
-                          controller: _token,
-                          obscureText: true,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          maxLength: 256,
-                          decoration:
-                              InputDecoration(labelText: s(T.assistantToken)),
-                          onChanged: (_) => setState(() {})),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                          onPressed: _token.text.trim().length >= 32
-                              ? () => setState(() => _consent = true)
-                              : null,
-                          child: Text(s(T.assistantAgree))),
+                      if (!_configured)
+                        Text(s(T.assistantNotConfigured))
+                      else ...[
+                        Text(s(T.assistantTokenHelp)),
+                        const SizedBox(height: 8),
+                        TextField(
+                            controller: _token,
+                            obscureText: true,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            maxLength: 256,
+                            decoration:
+                                InputDecoration(labelText: s(T.assistantToken)),
+                            onChanged: (_) => setState(() {})),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                            onPressed: _token.text.trim().length >= 32
+                                ? () => setState(() => _consent = true)
+                                : null,
+                            child: Text(s(T.assistantAgree))),
+                      ],
                       TextButton(
                           onPressed: () => Navigator.of(context).pop(),
                           child: Text(s(T.assistantDecline))),

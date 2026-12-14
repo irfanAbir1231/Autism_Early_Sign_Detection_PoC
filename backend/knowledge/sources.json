@@ -44,7 +44,7 @@
   },
   {
     "document_id": "sanket-measurement", "title": "Sanket measurement pipeline (prototype)",
-    "url": "https://github.com/irfanAbir1231/Autism_Early_Sign_Detection_PoC/blob/v1.1.1/mobile/sanket_mobile/MEASUREMENT.md",
+    "url": "https://github.com/irfanAbir1231/Autism_Early_Sign_Detection_PoC/blob/v1.2.0/mobile/sanket_mobile/MEASUREMENT.md",
     "publisher": "Sanket project", "updated": null, "language": "en", "age_group": "18–36 months",
     "reviewed": true, "reviewed_on": "2026-12-10", "path": "mobile/sanket_mobile/MEASUREMENT.md", "permission": "Project documentation, authorized by repository owner.",
     "scope": "Quality gates, four result states and unvalidated prototype limitations. Never derive ADHD scores."

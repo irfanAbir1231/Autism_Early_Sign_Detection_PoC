@@ -27,6 +27,17 @@ def releaseKeyProperties = new Properties()
 def localPhoneBuild = (project.findProperty("dart-defines") ?: "").split(",").any {
     new String(java.util.Base64.decoder.decode(it), "UTF-8") == "SANKET_LOCAL_PHONE=true"
 }
+def competitionBuild = (project.findProperty("dart-defines") ?: "").split(",").any {
+    new String(java.util.Base64.decoder.decode(it), "UTF-8") == "SANKET_COMPETITION=true"
+}
+def competitionKeyProperties = new Properties()
+def competitionKeyFile = rootProject.file("competition-key.properties")
+if (competitionKeyFile.exists()) {
+    competitionKeyFile.withInputStream { competitionKeyProperties.load(it) }
+}
+if (competitionBuild && !competitionKeyFile.exists()) {
+    throw new GradleException("Competition builds require android/competition-key.properties")
+}
 def releaseKeyFile = rootProject.file("key.properties")
 if (releaseKeyFile.exists()) {
     releaseKeyFile.withInputStream { releaseKeyProperties.load(it) }
@@ -34,7 +45,6 @@ if (releaseKeyFile.exists()) {
 
 android {
     namespace = "com.sanket.sanket_mobile"
-    // AGP 7.3 cannot read SDK 35; the pose plugin builds against 34 (warning only).
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -60,6 +70,14 @@ android {
     }
 
     signingConfigs {
+        if (competitionKeyFile.exists()) {
+            competition {
+                keyAlias = competitionKeyProperties["keyAlias"]
+                keyPassword = competitionKeyProperties["keyPassword"]
+                storeFile = rootProject.file(competitionKeyProperties["storeFile"])
+                storePassword = competitionKeyProperties["storePassword"]
+            }
+        }
         if (releaseKeyFile.exists()) {
             release {
                 keyAlias = releaseKeyProperties["keyAlias"]
@@ -79,7 +97,11 @@ android {
         }
         release {
             // Distribution builds use a private release key, never the debug key.
-            if (releaseKeyFile.exists()) {
+            if (competitionBuild) {
+                applicationIdSuffix ".competition"
+                manifestPlaceholders.sanketAppLabel = "Sanket Competition"
+                signingConfig = signingConfigs.competition
+            } else if (releaseKeyFile.exists()) {
                 signingConfig = signingConfigs.release
             }
         }

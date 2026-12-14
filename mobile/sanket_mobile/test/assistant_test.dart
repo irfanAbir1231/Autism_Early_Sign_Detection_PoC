@@ -77,6 +77,18 @@ Future<void> agree(WidgetTester tester, Strings s) async {
 
 void main() {
   testWidgets(
+      'unconfigured backend explains availability before requesting credentials',
+      (tester) async {
+    await tester.pumpWidget(LocaleScope(
+        strings: const Strings(AppLanguage.en),
+        child: const MaterialApp(home: AssistantScreen())));
+    await tester.pumpAndSettle();
+    expect(find.text(T.assistantNotConfigured.en), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text(T.assistantAgree.en), findsNothing);
+  });
+
+  testWidgets(
       'home Assistant button opens caregiver consent; decline returns home',
       (tester) async {
     final session = SessionController(

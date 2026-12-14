@@ -68,7 +68,7 @@ flutter run --dart-define=ASSISTANT_BASE_URL=https://your-assistant-host.example
 flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=ASSISTANT_BASE_URL=https://your-assistant-host.example
 ```
 
-The base URL is public configuration, never a credential. If absent, chat shows a localized “not configured” message. Android internet permission is included and cleartext traffic is disabled. The baseline's release signing instructions still apply; no keys or signing configuration are changed.
+The base URL is public configuration, never a credential. If absent, chat shows a localized “not configured” message. Android internet permission is included and cleartext traffic is disabled. See the root README for the separate competition edition and private release signing setup. Backend credentials never belong in signing configuration or the APK.
 
 The local validation toolchain is Flutter 3.35.3 / Dart 3.9.2, with the baseline's AGP 8.6.1 and Gradle 8.7. The Android source-link plugin is pinned to `url_launcher_android` 6.3.14 because newer versions require AGP 8.9.1; the Android build toolchain is not upgraded. Older toolchain notes in the baseline predate its current Android configuration.
 
