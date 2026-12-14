@@ -256,11 +256,11 @@ void main() {
     await tapText(tester, T.resultHome.en);
     await wait(tester, const Duration(milliseconds: 300));
     expect(find.text(T.homeMoments.en), findsOneWidget);
+    const en = Strings(AppLanguage.en);
+    final when = h.session.history.single.startedAt;
     expect(
-        find.byTooltip(const Strings(AppLanguage.en)(T.homeMomentOpen, {
-          'date': const Strings(AppLanguage.en)
-              .dateTime(h.session.history.single.startedAt)
-        })),
+        find.byTooltip(en(T.homeMomentOpen,
+            {'date': '${en.friendlyDate(when)}, ${en.time(when)}'})),
         findsOneWidget);
     expect(find.text(T.nextInconclusive.en.replaceAll('{name}', 'Tuktuki')),
         findsOneWidget);

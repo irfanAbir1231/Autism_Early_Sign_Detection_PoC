@@ -648,6 +648,19 @@ enum T {
   homeAsk('Have a question? Ask', 'কোনো প্রশ্ন আছে? জিজ্ঞাসা করুন'),
   homeDisclaimer('Sanket observes selected developmental signals. It does not provide a diagnosis.', 'সংকেত বিকাশের কিছু লক্ষণ পর্যবেক্ষণ করে—এটি কোনো রোগ নির্ণয় নয়।'),
   homeDemoTour('Full demo tour', 'পূর্ণ ডেমো ট্যুর'),
+  // ── Month names ──────────────────────────────────────────────────────
+  month1('January', 'জানুয়ারি'),
+  month2('February', 'ফেব্রুয়ারি'),
+  month3('March', 'মার্চ'),
+  month4('April', 'এপ্রিল'),
+  month5('May', 'মে'),
+  month6('June', 'জুন'),
+  month7('July', 'জুলাই'),
+  month8('August', 'আগস্ট'),
+  month9('September', 'সেপ্টেম্বর'),
+  month10('October', 'অক্টোবর'),
+  month11('November', 'নভেম্বর'),
+  month12('December', 'ডিসেম্বর'),
   ;
 
   const T(this.en, this.bn);
