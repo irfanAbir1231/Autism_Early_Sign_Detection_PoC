@@ -75,7 +75,7 @@ class ResultScreen extends StatelessWidget {
         IconNote(
             icon: Icons.near_me_outlined,
             color: SanketColors.cream,
-            text: s.nextStep(outcome.state, name)),
+            text: text.nextStep(outcome)),
         Padding(
           padding: const EdgeInsets.only(top: 16),
           child: Text(s(T.resultBoundary),

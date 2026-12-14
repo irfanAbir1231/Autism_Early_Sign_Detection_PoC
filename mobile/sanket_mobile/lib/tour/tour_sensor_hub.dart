@@ -64,6 +64,12 @@ class TourSensorHub implements SensorHub {
   @override
   Future<void> refreshAfterOrientationChange() async {}
 
+  @override
+  Future<void> suspend() async {}
+
+  @override
+  Future<void> resume() async {}
+
   void _startAudio() {
     if (scripted) return;
     _audioTimer ??=

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -78,7 +80,7 @@ class SanketApp extends StatefulWidget {
   State<SanketApp> createState() => _SanketAppState();
 }
 
-class _SanketAppState extends State<SanketApp> {
+class _SanketAppState extends State<SanketApp> with WidgetsBindingObserver {
   SessionController get session => widget.session;
   late final AppPreferences preferences = widget.preferences ??
       AppPreferences(MemoryStore(), defaultOnboardingCompleted: true);
@@ -94,6 +96,7 @@ class _SanketAppState extends State<SanketApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     session.addListener(_changed);
     _initialize();
   }
@@ -110,8 +113,21 @@ class _SanketAppState extends State<SanketApp> {
     });
   }
 
+  /// No camera or microphone use while the app is in the background. The tour
+  /// has no real sensors, so only the real session's hub is involved.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      unawaited(session.sensors.suspend());
+      _changed(); // Drop the preview of the camera being closed.
+    } else if (state == AppLifecycleState.resumed) {
+      unawaited(session.sensors.resume().then((_) => _changed()));
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tourSession?.removeListener(_changed);
     _tourSession?.dispose();
     session.removeListener(_changed);

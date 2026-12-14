@@ -24,6 +24,7 @@ class ChildBehaviour {
     this.prefersSocial = true,
     this.respondsToName = true,
     this.followsLook = true,
+    this.looksWrongWay = false,
     this.imitates = true,
     this.tapsBubbles = true,
     this.switchesRule = true,
@@ -32,6 +33,9 @@ class ChildBehaviour {
     this.caregiverCalls = true,
   });
   final bool present, prefersSocial, respondsToName, followsLook, imitates, tapsBubbles, switchesRule, tapsSwitch;
+
+  /// Turns the head, but to the toy the guide is not looking at.
+  final bool looksWrongWay;
   final bool caregiverCalls;
   final double lighting;
 }
@@ -125,8 +129,10 @@ class SimChild {
       case LookPhase.looking:
         _lookCueSeenAt ??= t;
         final follow = behaviour.followsLook && t - _lookCueSeenAt! >= 600;
-        _emitFace(t, follow ? (c.target == GazeRegion.left ? leftYaw : rightYaw) : 0);
-        if (behaviour.followsLook && t - _lookCueSeenAt! == 1500) c.tapToy(c.target!);
+        final cued = c.target == GazeRegion.left ? leftYaw : rightYaw;
+        final wrong = behaviour.looksWrongWay && t - _lookCueSeenAt! >= 600;
+        _emitFace(t, wrong ? -cued : follow ? cued : 0);
+        if (behaviour.followsLook && !behaviour.looksWrongWay && t - _lookCueSeenAt! == 1500) c.tapToy(c.target!);
       default:
         _emitFace(t, 0);
     }

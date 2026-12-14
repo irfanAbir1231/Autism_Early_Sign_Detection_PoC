@@ -14,7 +14,7 @@ library;
 class PrototypeParameters {
   const PrototypeParameters._();
 
-  static const rulesVersion = 'sanket-prototype-rules-v2';
+  static const rulesVersion = 'sanket-prototype-rules-v3';
 
   // ── Session ────────────────────────────────────────────────────────────
   /// Spec §10: "Maximum session duration is enforced." Activities stage only.
@@ -92,6 +92,12 @@ class PrototypeParameters {
   /// many of those in-between moments "uncertain" here, so this bar is kept
   /// well under half rather than matching a cued-response threshold.
   static const minClassifiedFractionPerSegment = 0.3;
+
+  /// The social side's share must be below this in both segments before a
+  /// pattern is noted. A cut at 0.5 would flag a child with no preference by
+  /// chance, so the margin keeps near-even viewing unflagged. An engineering
+  /// choice that lowers, but does not remove, chance flags; not validated.
+  static const socialStoryMaxShareForPattern = 0.35;
 
   // ── Activity: Name Response ───────────────────────────────────────────
   static const nameTrials = 3;

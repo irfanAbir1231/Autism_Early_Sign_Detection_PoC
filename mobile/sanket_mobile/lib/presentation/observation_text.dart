@@ -81,8 +81,18 @@ class ObservationText {
           s(T.inconclusiveTooFew, {'n': outcome.validActivities}),
         InconclusiveReason.tooFewEvidenceBackedActivities =>
           s(T.inconclusiveEvidence),
+        InconclusiveReason.concernLimitsInterpretation =>
+          s(T.inconclusiveConcern),
         null => null,
       };
+
+  /// "Try again" would not help when a reported concern is what limits the
+  /// result, so that case points to a professional instead.
+  String nextStep(SessionOutcome outcome) =>
+      outcome.inconclusiveReason ==
+              InconclusiveReason.concernLimitsInterpretation
+          ? s(T.nextConcern, {'name': name})
+          : s.nextStep(outcome.state, name);
 
   /// Text for the clipboard. Contains no raw data and states the boundary.
   String clipboard(SessionRecord r) {
@@ -105,7 +115,7 @@ class ObservationText {
     }
     lines
       ..add('')
-      ..add('${s(T.resultNextStep)}: ${s.nextStep(outcome.state, name)}')
+      ..add('${s(T.resultNextStep)}: ${nextStep(outcome)}')
       ..add(s(T.resultBoundary))
       ..add(s(T.copyNotDiagnosis));
     return lines.join('\n');

@@ -11,7 +11,10 @@
 ///  2. Patterns (see [PatternNote]) come only from valid activities.
 ///  3. A pattern is not interpreted when a reported baseline concern could
 ///     explain it (spec §5 baseline context): hearing → Name Response;
-///     vision → Social Story and Follow My Look; motor → Copy Me.
+///     vision → Social Story and Follow My Look; motor → Copy Me. An activity
+///     whose pattern was set aside this way cannot support reassurance: when
+///     nothing else counts and fewer than [P.minValidEvidenceBackedActivities]
+///     evidence-backed activities remain → Inconclusive, never "no signal".
 ///  4. Evidence-backed activities' patterns can escalate; emerging ones can
 ///     raise the state to Monitor at most; promising / supportive-only
 ///     activities are descriptive (spec §7 evidence column).
@@ -35,7 +38,11 @@ enum ContextFactor { hearingConcern, visionConcern, motorDifficulty }
 
 enum InconclusiveReason {
   tooFewValidActivities,
-  tooFewEvidenceBackedActivities
+  tooFewEvidenceBackedActivities,
+
+  /// A reported concern may explain what was seen, leaving too little to say
+  /// that no follow-up signal was observed.
+  concernLimitsInterpretation
 }
 
 class ChildContext {
@@ -132,19 +139,17 @@ class SessionInterpreter {
               suppressedBy: _suppression(o.activity, context))
     ];
 
-    InconclusiveReason? inconclusive;
+    SessionOutcome inconclusive(InconclusiveReason reason) => SessionOutcome(
+        state: ObservationState.inconclusive,
+        validActivities: valid.length,
+        validEvidenceBacked: evidenceValid,
+        patterns: patterns,
+        inconclusiveReason: reason);
     if (valid.length < P.minValidActivities) {
-      inconclusive = InconclusiveReason.tooFewValidActivities;
-    } else if (evidenceValid < P.minValidEvidenceBackedActivities) {
-      inconclusive = InconclusiveReason.tooFewEvidenceBackedActivities;
+      return inconclusive(InconclusiveReason.tooFewValidActivities);
     }
-    if (inconclusive != null) {
-      return SessionOutcome(
-          state: ObservationState.inconclusive,
-          validActivities: valid.length,
-          validEvidenceBacked: evidenceValid,
-          patterns: patterns,
-          inconclusiveReason: inconclusive);
+    if (evidenceValid < P.minValidEvidenceBackedActivities) {
+      return inconclusive(InconclusiveReason.tooFewEvidenceBackedActivities);
     }
 
     final counted = patterns.where((p) => p.suppressedBy == null);
@@ -162,6 +167,17 @@ class SessionInterpreter {
         : escalating == 1 || monitorOnly >= 1
             ? ObservationState.monitor
             : ObservationState.noStrongSignal;
+
+    final setAside = {
+      for (final p in patterns)
+        if (p.suppressedBy != null &&
+            p.activity.definition.role == InterpretationRole.escalating)
+          p.activity
+    };
+    if (state == ObservationState.noStrongSignal &&
+        evidenceValid - setAside.length < P.minValidEvidenceBackedActivities) {
+      return inconclusive(InconclusiveReason.concernLimitsInterpretation);
+    }
     return SessionOutcome(
         state: state,
         validActivities: valid.length,

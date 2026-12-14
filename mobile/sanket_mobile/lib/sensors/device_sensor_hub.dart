@@ -67,7 +67,19 @@ class DeviceSensorHub implements SensorHub {
   bool _busy = false;
   int _lastFrameMs = -1000;
   bool _microphoneAllowed = false;
+  bool _wantCamera = false;
+  bool _suspended = false;
+  bool _disposed = false;
+  Future<void> _queue = Future.value();
   SensorAvailability _availability = SensorAvailability.none;
+
+  /// Camera open and close calls run one at a time, so a resume arriving while
+  /// a pause is still closing the camera cannot create two controllers.
+  Future<void> _serial(Future<void> Function() action) {
+    final next = _queue.then((_) => action());
+    _queue = next.catchError((_) {});
+    return next;
+  }
 
   @override
   SensorAvailability get availability => _availability;
@@ -93,59 +105,96 @@ class DeviceSensorHub implements SensorHub {
   Future<SensorAvailability> start(
       {required bool camera, required bool microphone}) async {
     _microphoneAllowed = microphone;
-    var cameraOk = _controller?.value.isInitialized ?? false;
-    if (camera && !cameraOk) {
-      try {
-        final cameras = await availableCameras();
-        final front =
-            cameras.where((c) => c.lensDirection == CameraLensDirection.front);
-        _camera = front.isNotEmpty ? front.first : cameras.first;
-        final controller = CameraController(_camera!, ResolutionPreset.medium,
-            enableAudio: false,
-            imageFormatGroup: defaultTargetPlatform == TargetPlatform.android
-                ? ImageFormatGroup.nv21
-                : ImageFormatGroup.bgra8888);
-        await controller.initialize();
-        _controller = controller;
-        await controller.startImageStream(_onImage);
-        cameraOk = true;
-      } catch (e) {
-        debugPrint('Sanket camera unavailable: $e');
-        cameraOk = false;
-      }
+    if (camera) {
+      _wantCamera = true;
+      await _serial(_openCamera);
     }
+    // While suspended the camera is closed on purpose, not unavailable.
+    final cameraOk = _controller?.value.isInitialized ??
+        (_suspended && _availability.camera);
     _availability =
         SensorAvailability(camera: cameraOk, microphone: microphone);
     return _availability;
   }
 
-  @override
-  Widget? preview() {
-    final c = _controller;
-    if (c == null || !c.value.isInitialized) return null;
-    return CameraPreview(c);
+  Future<void> _openCamera() async {
+    if (_disposed || _suspended) return;
+    if (_controller?.value.isInitialized ?? false) return;
+    CameraController? controller;
+    try {
+      final cameras = await availableCameras();
+      final front =
+          cameras.where((c) => c.lensDirection == CameraLensDirection.front);
+      _camera = front.isNotEmpty ? front.first : cameras.first;
+      controller = CameraController(_camera!, ResolutionPreset.medium,
+          enableAudio: false,
+          imageFormatGroup: defaultTargetPlatform == TargetPlatform.android
+              ? ImageFormatGroup.nv21
+              : ImageFormatGroup.bgra8888);
+      await controller.initialize();
+      _controller = controller;
+      await controller.startImageStream(_onImage);
+    } catch (e) {
+      debugPrint('Sanket camera unavailable: $e');
+      _controller = null;
+      await controller?.dispose();
+    }
   }
 
-  @override
-  Future<void> refreshAfterOrientationChange() async {
+  Future<void> _closeCamera() async {
     final c = _controller;
-    if (c == null || !c.value.isInitialized) return;
-    final reopenCamera = _availability.camera;
     _controller = null;
     _camera = null;
-    _mode = VisionMode.off;
+    if (c == null) return;
     try {
       if (c.value.isStreamingImages) await c.stopImageStream();
     } catch (_) {}
     await c.dispose();
-    // The platform orientation request completes before the camera plugin has
-    // necessarily received the new display rotation.
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    await start(camera: reopenCamera, microphone: _microphoneAllowed);
+  }
+
+  @override
+  Widget? preview() {
+    final c = _controller;
+    if (_suspended || c == null || !c.value.isInitialized) return null;
+    return CameraPreview(c);
+  }
+
+  @override
+  Future<void> refreshAfterOrientationChange() => _serial(() async {
+        if (!(_controller?.value.isInitialized ?? false)) return;
+        _mode = VisionMode.off;
+        await _closeCamera();
+        // The platform orientation request completes before the camera plugin
+        // has necessarily received the new display rotation.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await _openCamera();
+      });
+
+  @override
+  Future<void> suspend() {
+    if (_suspended || _disposed) return _queue;
+    _suspended = true;
+    _stopAudio();
+    return _serial(_closeCamera);
+  }
+
+  @override
+  Future<void> resume() {
+    if (!_suspended || _disposed) return _queue;
+    _suspended = false;
+    if (_audio.hasListener) _startAudio();
+    return _serial(() async {
+      if (!_wantCamera) return;
+      await _openCamera();
+      if (_suspended) return;
+      _availability = SensorAvailability(
+          camera: _controller?.value.isInitialized ?? false,
+          microphone: _availability.microphone);
+    });
   }
 
   void _startAudio() {
-    if (!_microphoneAllowed) return;
+    if (!_microphoneAllowed || _suspended || _audioSub != null) return;
     _audioSub = _audioChannel.receiveBroadcastStream().listen((event) {
       final m = event as Map;
       _audio.add(AudioLevel(
@@ -312,14 +361,10 @@ class DeviceSensorHub implements SensorHub {
 
   @override
   Future<void> dispose() async {
+    _disposed = true;
     _mode = VisionMode.off;
     _stopAudio();
-    final c = _controller;
-    _controller = null;
-    try {
-      if (c != null && c.value.isStreamingImages) await c.stopImageStream();
-    } catch (_) {}
-    await c?.dispose();
+    await _serial(_closeCamera);
     await _faceDetector.close();
     await _poseDetector?.close();
     await _frames.close();

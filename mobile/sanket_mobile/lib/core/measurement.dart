@@ -35,6 +35,7 @@ enum ReasonCode {
   notAttendingBeforePrompt,
   alreadyLookingAtTarget,
   faceLostWithoutTurn,
+  noHeadTurnDetected,
   bodyNotVisible,
   tooFewTouches,
   noTouches,

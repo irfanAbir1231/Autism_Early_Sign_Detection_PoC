@@ -55,5 +55,11 @@ abstract class SensorHub {
   /// Test and non-camera hubs can keep the default no-op implementation.
   Future<void> refreshAfterOrientationChange() async {}
 
+  /// Releases the camera and microphone while the app is in the background.
+  Future<void> suspend() async {}
+
+  /// Reopens what [suspend] released.
+  Future<void> resume() async {}
+
   Future<void> dispose();
 }

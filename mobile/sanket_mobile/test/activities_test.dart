@@ -60,6 +60,25 @@ void main() {
       expect(o.notes, [PatternNote.storyNonSocialPreference]);
     });
 
+    test('near-even viewing is not flagged, even when below half', () {
+      ActivityObservation watch(int socialTenths) {
+        final frames = [
+          for (var t = 0; t < 40000; t += 100)
+            face(t, ((t ~/ 100) % 10 < socialTenths) == (t < 20000) ? leftYaw : rightYaw)
+        ];
+        return const SocialStoryAnalyzer().analyze(capture(ActivityId.socialStory, frames: frames, end: 40000, events: [
+          const ActivityEvent(0, SocialStoryAnalyzer.segmentStart, {'index': 0, 'socialSide': 'left'}),
+          const ActivityEvent(19999, SocialStoryAnalyzer.segmentEnd, {'index': 0}),
+          const ActivityEvent(20000, SocialStoryAnalyzer.segmentStart, {'index': 1, 'socialSide': 'right'}),
+          const ActivityEvent(39999, SocialStoryAnalyzer.segmentEnd, {'index': 1}),
+        ]));
+      }
+
+      expect(watch(4).feature('social_share')!.value, closeTo(.4, .02));
+      expect(watch(4).notes, isEmpty);
+      expect(watch(2).notes, [PatternNote.storyNonSocialPreference]);
+    });
+
     test('sides really swap between segments', () {
       final o = runActivity(SocialStoryController.new);
       expect(o.trials[0].measures['socialSide'], isNot(o.trials[1].measures['socialSide']));
@@ -181,8 +200,16 @@ void main() {
       expect(o.notes, isEmpty);
     });
 
-    test('child keeps looking at the guide: valid trials, pattern noted', () {
+    test('no head turn (eyes may still follow): unusable, never "did not follow"', () {
       final o = runActivity(FollowMyLookController.new, behaviour: const ChildBehaviour(followsLook: false));
+      expect(o.status, ActivityStatus.insufficient);
+      expect(o.reason, ReasonCode.noHeadTurnDetected);
+      expect(o.feature('follow_rate'), isNull);
+      expect(o.notes, isEmpty);
+    });
+
+    test('head turns only toward the other toy: valid trials, pattern noted', () {
+      final o = runActivity(FollowMyLookController.new, behaviour: const ChildBehaviour(looksWrongWay: true));
       expect(o.status, ActivityStatus.valid);
       expect(o.feature('follow_rate')!.value, 0);
       expect(o.notes, [PatternNote.lookNoFollow]);
