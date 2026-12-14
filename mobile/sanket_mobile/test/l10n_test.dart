@@ -46,6 +46,14 @@ void main() {
     expect(bn.dateTime(DateTime(2026, 9, 13, 8, 5)), '২০২৬-০৯-১৩ ০৮:০৫');
   });
 
+  test('friendly dates name the month and show the year only when it differs', () {
+    final day = DateTime(2026, 12, 14, 18, 5);
+    expect(en.friendlyDate(day, now: DateTime(2026, 12, 20)), '14 December');
+    expect(bn.friendlyDate(day, now: DateTime(2026, 12, 20)), '১৪ ডিসেম্বর');
+    expect(en.friendlyDate(day, now: DateTime(2027, 1, 2)), '14 December 2026');
+    expect(bn.time(day), '১৮:০৫');
+  });
+
   test('the entered child name flows into every name-bearing instruction', () {
     const name = 'Tuktuki';
     for (final key in T.values.where((k) => Strings.placeholdersOf(k.en).contains('name'))) {

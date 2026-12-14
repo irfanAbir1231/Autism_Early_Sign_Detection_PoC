@@ -184,7 +184,8 @@ class _LastSession extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    s(T.homeLastTime, {'date': s.dateTime(record.startedAt)}),
+                    s(T.homeLastTime,
+                        {'date': s.friendlyDate(record.startedAt)}),
                     style: const TextStyle(
                         color: SanketColors.muted, fontWeight: FontWeight.w700),
                   ),
@@ -355,7 +356,8 @@ class _Steps extends StatelessWidget {
 }
 
 /// One leaf per completed session. Every leaf looks the same on purpose: the
-/// branch is a way back to a session, not a score or a trend.
+/// branch is a way back to a session, not a score or a trend. The branch is only
+/// as long as its leaves, so one or two sessions do not look sparse.
 class _Moments extends StatelessWidget {
   const _Moments({required this.records, required this.onOpen});
   final List<SessionRecord> records;
@@ -370,29 +372,34 @@ class _Moments extends StatelessWidget {
         Text(s(T.homeMoments),
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
         const SizedBox(height: 8),
-        Stack(alignment: Alignment.center, children: [
-          const Positioned(
-            left: 0,
-            right: 0,
-            child: Divider(thickness: 3, color: SanketColors.border),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              for (final record in records)
-                IconButton.filled(
-                  tooltip: s(
-                      T.homeMomentOpen, {'date': s.dateTime(record.startedAt)}),
-                  style: IconButton.styleFrom(
-                      backgroundColor: SanketColors.mint,
-                      foregroundColor: SanketColors.leaf,
-                      side: const BorderSide(color: SanketColors.border)),
-                  onPressed: () => onOpen(record),
-                  icon: const Icon(Icons.eco_rounded),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final record in records)
+              // Flexible lets five leaves close up on a narrow phone.
+              Flexible(
+                child: SizedBox(
+                  width: 68,
+                  child: Stack(alignment: Alignment.center, children: [
+                    const Divider(thickness: 3, color: SanketColors.border),
+                    IconButton.filled(
+                      // The time tells apart two sessions on the same day.
+                      tooltip: s(T.homeMomentOpen, {
+                        'date': '${s.friendlyDate(record.startedAt)}, '
+                            '${s.time(record.startedAt)}'
+                      }),
+                      style: IconButton.styleFrom(
+                          backgroundColor: SanketColors.mint,
+                          foregroundColor: SanketColors.leaf,
+                          side: const BorderSide(color: SanketColors.border)),
+                      onPressed: () => onOpen(record),
+                      icon: const Icon(Icons.eco_rounded),
+                    ),
+                  ]),
                 ),
-            ],
-          ),
-        ]),
+              ),
+          ],
+        ),
       ],
     );
   }

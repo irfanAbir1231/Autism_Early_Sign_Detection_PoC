@@ -52,6 +52,20 @@ class Strings {
         '${l.year}-${two(l.month)}-${two(l.day)} ${two(l.hour)}:${two(l.minute)}');
   }
 
+  /// A date as people say it, e.g. "14 December". The year is added only when
+  /// it is not the current one.
+  String friendlyDate(DateTime d, {DateTime? now}) {
+    final l = d.toLocal();
+    final month = raw(T.values.byName('month${l.month}'));
+    final year = l.year == (now ?? DateTime.now()).year ? '' : ' ${l.year}';
+    return digits('${l.day} $month$year');
+  }
+
+  String time(DateTime d) {
+    final l = d.toLocal();
+    return digits('${l.hour}:${l.minute.toString().padLeft(2, '0')}');
+  }
+
   String seconds(num ms) => number(ms / 1000, decimals: 1);
 
   static Set<String> placeholdersOf(String text) =>
