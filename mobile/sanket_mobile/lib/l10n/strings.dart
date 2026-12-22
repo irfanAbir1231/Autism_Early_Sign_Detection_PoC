@@ -54,7 +54,7 @@ enum T {
       'Could not open this source.', 'এই তথ্যসূত্র খোলা যায়নি।'),
   assistantRequestId('Request reference: {id}', 'অনুরোধের পরিচিতি: {id}'),
   // ── General ──────────────────────────────────────────────────────────
-  appName('Sanket', 'সংকেত'),
+  appName('Shebar janala', 'সেবার জানালা'),
   tagline('Early developmental signals,\nnot diagnoses.',
       'প্রাথমিক বিকাশের সংকেত,\nরোগনির্ণয় নয়।'),
   continueLabel('Continue', 'এগিয়ে যান'),

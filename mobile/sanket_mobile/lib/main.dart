@@ -304,8 +304,11 @@ class _SanketAppState extends State<SanketApp> with WidgetsBindingObserver {
                       children: [
                         SanketLogo(size: 31),
                         SizedBox(width: 8),
-                        Text('Sanket',
-                            style: TextStyle(fontWeight: FontWeight.w900)),
+                        Flexible(
+                          child: Text('Shebar janala',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontWeight: FontWeight.w900)),
+                        ),
                       ],
                     ),
                   ),

@@ -8,8 +8,8 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:fullBackupContent="false"
-        android:icon="@drawable/ic_launcher_sanket"
-        android:roundIcon="@drawable/ic_launcher_sanket">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round">
         <activity
             android:name=".MainActivity"
             android:exported="true"
